@@ -37,5 +37,20 @@
         }
       ]
     },
+    "local": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "crow-core-notification-service-db-local",
+          "database_id": "ad88fff1-b2f1-4271-a533-3917084d76e2"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "R2_BUCKET",
+          "bucket_name": "crow-core-notification-service-store-local"
+        }
+      ]
+    },
   },
 }
