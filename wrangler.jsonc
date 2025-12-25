@@ -8,7 +8,49 @@
     "enabled": true,
     "head_sampling_rate": 1,
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "crow-core-notification-service-db",
+      "database_id": "d83550a8-c207-4f23-9209-3c9a8dfa37d4"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "R2_BUCKET",
+      "bucket_name": "crow-core-notification-service-store"
+    }
+  ],
   "env": {
-    "dev": {},
+    "dev": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "crow-core-notification-service-db-dev",
+          "database_id": "26484da4-0586-4821-bbe2-075d9cc0b364"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "R2_BUCKET",
+          "bucket_name": "crow-core-notification-service-store-dev"
+        }
+      ]
+    },
+    "local": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "crow-core-notification-service-db-local",
+          "database_id": "ad88fff1-b2f1-4271-a533-3917084d76e2"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "R2_BUCKET",
+          "bucket_name": "crow-core-notification-service-store-local"
+        }
+      ]
+    },
   },
 }
