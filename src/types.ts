@@ -1,5 +1,3 @@
-import { z } from '@hono/zod-openapi';
-
 export interface Environment {
   RESEND_API_KEY: string;
   ENVIRONMENT: string;

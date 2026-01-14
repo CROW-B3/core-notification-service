@@ -4,7 +4,7 @@ import {
   HelloWorldSchema,
   SendEmailRequestSchema,
   SendEmailResponseSchema,
-} from './types';
+} from './schemas';
 
 export const HelloWorldRoute = createRoute({
   method: 'get',

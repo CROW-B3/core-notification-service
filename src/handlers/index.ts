@@ -1,0 +1,1 @@
+export { handleSendEmail } from './email';
