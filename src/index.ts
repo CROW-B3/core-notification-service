@@ -24,7 +24,77 @@ app.use(
   })
 );
 
-app.openapi(HelloWorldRoute, c => {
+const TEMPLATE_MAP: Record<string, EmailTemplate> = {
+  'organization-invite': EmailTemplate.OrganizationInvite,
+  welcome: EmailTemplate.Welcome,
+  'password-reset': EmailTemplate.PasswordReset,
+};
+
+const isValidEmailFormat = (email: string): boolean => {
+  return /^[^\s@]+@[^\s@][^\s.@]*\.[^\s@]+$/.test(email);
+};
+
+const isValidTemplateType = (
+  template: string
+): template is keyof typeof TEMPLATE_MAP => {
+  return template in TEMPLATE_MAP;
+};
+
+interface EmailRequestBody {
+  to: string;
+  template: string;
+  data: Record<string, unknown>;
+}
+
+interface ValidationError {
+  error: string;
+  details: string;
+}
+
+const parseRequestBody = async (
+  request: Request
+): Promise<EmailRequestBody | ValidationError> => {
+  try {
+    return await request.json();
+  } catch (error) {
+    return {
+      error: 'Invalid JSON',
+      details: error instanceof Error ? error.message : 'Unknown error',
+    };
+  }
+};
+
+const validateEmailRequest = (body: unknown): ValidationError | null => {
+  const requestBody = body as EmailRequestBody;
+
+  if (
+    !requestBody.to ||
+    typeof requestBody.to !== 'string' ||
+    !isValidEmailFormat(requestBody.to)
+  ) {
+    return { error: 'Invalid request body', details: 'Invalid email address' };
+  }
+
+  if (
+    !requestBody.template ||
+    typeof requestBody.template !== 'string' ||
+    !isValidTemplateType(requestBody.template)
+  ) {
+    return {
+      error: 'Invalid request body',
+      details:
+        'Invalid template (must be organization-invite, welcome, or password-reset)',
+    };
+  }
+
+  if (!requestBody.data || typeof requestBody.data !== 'object') {
+    return { error: 'Invalid request body', details: 'Invalid data object' };
+  }
+
+  return null;
+};
+
+app.get('/', c => {
   return c.json({ text: 'Hello from Notification Service!' });
 });
 
@@ -57,12 +127,30 @@ app.openapi(SendEmailRoute, async c => {
   });
 });
 
-app.doc('/docs', {
-  openapi: '3.0.0',
-  info: {
-    version: '1.0.0',
-    title: 'CROW Notification Service API',
-  },
+  if ('error' in bodyOrError) {
+    return c.json(bodyOrError, 400);
+  }
+
+  const validationError = validateEmailRequest(bodyOrError);
+  if (validationError) {
+    return c.json(validationError, 400);
+  }
+
+  const body = bodyOrError as EmailRequestBody;
+  const result = await sendEmail(c.env, {
+    to: body.to,
+    template: TEMPLATE_MAP[body.template],
+    data: body.data,
+  });
+
+  if (!result.success) {
+    return c.json(
+      { success: false, error: result.error || 'Failed to send email' },
+      500
+    );
+  }
+
+  return c.json({ success: true, messageId: result.messageId });
 });
 
 export default app;
