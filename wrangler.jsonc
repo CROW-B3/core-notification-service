@@ -30,7 +30,24 @@
           "pattern": "dev.internal.notifications.crowai.dev",
           "custom_domain": true
         }
-      ]
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "EMAIL_QUEUE",
+            "queue": "email-queue-dev"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "email-queue-dev",
+            "max_batch_size": 10,
+            "max_batch_timeout": 30,
+            "max_retries": 3,
+            "dead_letter_queue": "email-dlq-dev"
+          }
+        ]
+      }
     },
     "local": {
       "vars": {
