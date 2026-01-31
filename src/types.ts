@@ -1,3 +1,11 @@
+export interface EmailQueueMessage {
+  id: string;
+  to: string;
+  template: string;
+  data: Record<string, unknown>;
+  timestamp: number;
+}
+
 export interface Environment {
   RESEND_API_KEY: string;
   ENVIRONMENT: string;
