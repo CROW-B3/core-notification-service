@@ -6,7 +6,6 @@ export interface OrganizationInviteData {
   inviteLink: string;
   organizationName: string;
   inviterName: string;
-  role: string;
 }
 
 const heading = {
@@ -24,7 +23,6 @@ const paragraph = {
 };
 
 const white = { color: '#ffffff' };
-const purple = { color: '#8b5cf6' };
 
 const button = {
   display: 'inline-block',
@@ -53,14 +51,12 @@ export const OrganizationInviteEmail = ({
   inviteLink,
   organizationName,
   inviterName,
-  role,
 }: OrganizationInviteData) => (
   <Layout preview={`${inviterName} invited you to join ${organizationName}`}>
     <Heading style={heading}>You're invited!</Heading>
     <Text style={paragraph}>
       <strong style={white}>{inviterName}</strong> has invited you to join{' '}
-      <strong style={white}>{organizationName}</strong> as a{' '}
-      <strong style={purple}>{role}</strong>.
+      <strong style={white}>{organizationName}</strong>.
     </Text>
     <Button href={inviteLink} style={button}>
       Accept Invitation
