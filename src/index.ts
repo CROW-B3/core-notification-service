@@ -24,6 +24,36 @@ app.use(
   })
 );
 
+app.use('*', async (c, next) => {
+  try {
+    validateEnv(c.env);
+  } catch (error) {
+    const logger = createLogger(c.env);
+    return handleErrorResponse(c, error, logger);
+  }
+
+  await next();
+});
+
+app.get('/health', c => {
+  return c.json({
+    status: 'healthy',
+    timestamp: new Date().toISOString(),
+    service: 'core-notification-service',
+    version: '1.0.0',
+    environment: c.env.ENVIRONMENT || 'prod',
+  });
+});
+
+app.get('/health/ready', c => {
+  return c.json({
+    ready: true,
+    checks: {
+      email: true,
+    },
+  });
+});
+
 app.use('/api/v1/notifications/*', async (c, next) => {
   const systemHeader = c.req.header('X-System-Token');
   if (systemHeader) {
@@ -212,6 +242,15 @@ const handleQueueBatch = async (
     }
   }
 };
+
+app.notFound(c =>
+  c.json({ error: 'Not Found', message: 'Route not found' }, 404)
+);
+
+app.onError((error, c) => {
+  const logger = createLogger(c.env);
+  return handleErrorResponse(c, error, logger);
+});
 
 export default {
   fetch: app.fetch,
