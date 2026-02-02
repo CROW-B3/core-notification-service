@@ -24,6 +24,14 @@ app.use(
   })
 );
 
+app.use('/api/v1/notifications/*', async (c, next) => {
+  const systemHeader = c.req.header('X-System-Token');
+  if (systemHeader) {
+    return systemJwtAuth(c.env.BETTER_AUTH_SECRET)(c, next);
+  }
+  return jwtAuth(c.env.BETTER_AUTH_SECRET)(c, next);
+});
+
 const TEMPLATE_MAP: Record<string, EmailTemplate> = {
   'organization-invite': EmailTemplate.OrganizationInvite,
   'added-to-organization': EmailTemplate.AddedToOrganization,
