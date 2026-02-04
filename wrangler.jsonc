@@ -1,62 +1,44 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "crow-core-notification-service",
-  "account_id": "8f0203259905d8923687286c84921e6c",
   "main": "src/index.ts",
   "compatibility_date": "2025-12-17",
+  "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 1,
+    "head_sampling_rate": 1
   },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "crow-core-notification-service-db",
-      "database_id": "d83550a8-c207-4f23-9209-3c9a8dfa37d4"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "R2_BUCKET",
-      "bucket_name": "crow-core-notification-service-store"
-    }
-  ],
+  "vars": {
+    "ENVIRONMENT": "prod",
+    "FROM_EMAIL": "noreply@crowai.dev",
+    "FROM_NAME": "CROW Team",
+    "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+  },
   "routes": [
     { "pattern": "internal.notifications.crowai.dev", "custom_domain": true }
   ],
   "env": {
     "dev": {
+      "vars": {
+        "ENVIRONMENT": "dev",
+        "FROM_EMAIL": "noreply@crowai.dev",
+        "FROM_NAME": "CROW Team (Dev)",
+        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+      },
       "routes": [
-        { "pattern": "dev.internal.notifications.crowai.dev", "custom_domain": true }
-      ],
-      "d1_databases": [
         {
-          "binding": "DB",
-          "database_name": "crow-core-notification-service-db-dev",
-          "database_id": "26484da4-0586-4821-bbe2-075d9cc0b364"
-        }
-      ],
-      "r2_buckets": [
-        {
-          "binding": "R2_BUCKET",
-          "bucket_name": "crow-core-notification-service-store-dev"
+          "pattern": "dev.internal.notifications.crowai.dev",
+          "custom_domain": true
         }
       ]
     },
     "local": {
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "crow-core-notification-service-db-local",
-          "database_id": "ad88fff1-b2f1-4271-a533-3917084d76e2"
-        }
-      ],
-      "r2_buckets": [
-        {
-          "binding": "R2_BUCKET",
-          "bucket_name": "crow-core-notification-service-store-local"
-        }
-      ]
-    },
-  },
+      "vars": {
+        "ENVIRONMENT": "local",
+        "FROM_EMAIL": "noreply@crowai.dev",
+        "FROM_NAME": "CROW Team (Local)",
+        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+      }
+    }
+  }
 }
