@@ -1,0 +1,7 @@
+services:
+  notification-service:
+    build: .
+    ports:
+      - '8006:8080'
+    environment:
+      - ENVIRONMENT=local
