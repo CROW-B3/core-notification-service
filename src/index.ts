@@ -181,12 +181,30 @@ app.openapi(SendEmailRoute, async c => {
 });
 
   if ('error' in bodyOrError) {
-    return c.json(bodyOrError, 400);
+    return c.json(
+      {
+        error: {
+          code: 'INVALID_JSON',
+          message: bodyOrError.error,
+          timestamp: new Date().toISOString(),
+        },
+      },
+      400
+    );
   }
 
   const validationError = validateEmailRequest(bodyOrError);
   if (validationError) {
-    return c.json(validationError, 400);
+    return c.json(
+      {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: validationError.details,
+          timestamp: new Date().toISOString(),
+        },
+      },
+      400
+    );
   }
 
   const requestBody = bodyOrError as EmailRequestBody;
