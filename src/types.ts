@@ -1,6 +1,8 @@
 import { z } from '@hono/zod-openapi';
 
 export interface Environment {
+  AXIOM_API_TOKEN: string;
+  AXIOM_DATASET: string;
   RESEND_API_KEY: string;
   ENVIRONMENT: string;
   FROM_EMAIL: string;

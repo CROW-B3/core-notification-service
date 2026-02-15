@@ -1,8 +1,10 @@
 import type { Environment } from './types';
 import { OpenAPIHono } from '@hono/zod-openapi';
+import { instrument } from '@microlabs/otel-cf-workers';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { poweredBy } from 'hono/powered-by';
+import { createOtelConfig } from './lib/otel';
 import { HelloWorldRoute } from './routes';
 import { SendEmailRoute } from './routes/email';
 import { sendEmail } from './services/email';
@@ -65,4 +67,7 @@ app.doc('/docs', {
   },
 });
 
-export default app;
+export default instrument(
+  app,
+  createOtelConfig('crow-core-notification-service')
+);
