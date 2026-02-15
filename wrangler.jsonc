@@ -12,7 +12,8 @@
     "ENVIRONMENT": "prod",
     "FROM_EMAIL": "noreply@crowai.dev",
     "FROM_NAME": "CROW Team",
-    "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+    "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq",
+    "AXIOM_DATASET": "crow-traces"
   },
   "routes": [
     { "pattern": "internal.notifications.crowai.dev", "custom_domain": true }
@@ -23,7 +24,8 @@
         "ENVIRONMENT": "dev",
         "FROM_EMAIL": "noreply@crowai.dev",
         "FROM_NAME": "CROW Team (Dev)",
-        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq",
+        "AXIOM_DATASET": "crow-traces"
       },
       "routes": [
         {
@@ -37,7 +39,8 @@
         "ENVIRONMENT": "local",
         "FROM_EMAIL": "noreply@crowai.dev",
         "FROM_NAME": "CROW Team (Local)",
-        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq",
+        "AXIOM_DATASET": "crow-traces"
       }
     }
   }
