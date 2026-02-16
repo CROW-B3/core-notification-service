@@ -16,6 +16,13 @@
     "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq",
     "AXIOM_DATASET": "crow-traces"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "crow-core-notification-service-db",
+      "database_id": "d83550a8-c207-4f23-9209-3c9a8dfa37d4"
+    }
+  ],
   "routes": [
     { "pattern": "internal.notifications.crowai.dev", "custom_domain": true }
   ],
@@ -28,6 +35,13 @@
         "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq",
         "AXIOM_DATASET": "crow-traces"
       },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "crow-core-notification-service-db-dev",
+          "database_id": "b7f6155f-bbe7-47f1-87b4-5dbc96c525a7"
+        }
+      ],
       "routes": [
         {
           "pattern": "dev.internal.notifications.crowai.dev",
@@ -42,7 +56,14 @@
         "FROM_NAME": "CROW Team (Local)",
         "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq",
         "AXIOM_DATASET": "crow-traces"
-      }
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "crow-core-notification-service-db-local",
+          "database_id": "ad88fff1-b2f1-4271-a533-3917084d76e2"
+        }
+      ]
     }
   }
 }
