@@ -15,4 +15,7 @@ const worker :Workerd.Worker = (
     ],
     compatibilityDate = "2025-12-17",
     compatibilityFlags = ["nodejs_compat"],
+    bindings = [
+        (name = "ENVIRONMENT", text = "local"),
+    ],
 );
