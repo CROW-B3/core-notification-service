@@ -1,5 +1,5 @@
 import type { Context, Next } from 'hono';
-import { sign, verify } from 'hono/jwt';
+import { verify } from 'hono/jwt';
 
 export const jwtAuth = (secret: string) => {
   return async (c: Context, next: Next) => {
@@ -11,7 +11,7 @@ export const jwtAuth = (secret: string) => {
     const token = authHeader.substring(7);
 
     try {
-      const payload = await verify(token, secret);
+      const payload = await verify(token, secret, 'HS256');
       c.set('jwtPayload', payload);
       c.set('isSystem', false);
       return next();
@@ -31,7 +31,7 @@ export const systemJwtAuth = (secret: string) => {
     const token = authHeader.substring(7);
 
     try {
-      const payload = await verify(token, secret);
+      const payload = await verify(token, secret, 'HS256');
 
       if (payload.type !== 'system') {
         return c.json({ error: 'System token required' }, 401);
@@ -57,7 +57,10 @@ export const requirePermission = (permission: string) => {
     const permissions = payload?.permissions || {};
 
     if (!permissions[permission]) {
-      return c.json({ error: 'Forbidden', message: `Missing permission: ${permission}` }, 403);
+      return c.json(
+        { error: 'Forbidden', message: `Missing permission: ${permission}` },
+        403
+      );
     }
 
     return next();
@@ -73,7 +76,10 @@ export const requireRole = (role: 'admin' | 'member') => {
 
     const payload = c.get('jwtPayload');
     if (payload?.role !== role) {
-      return c.json({ error: 'Forbidden', message: `Requires ${role} role` }, 403);
+      return c.json(
+        { error: 'Forbidden', message: `Requires ${role} role` },
+        403
+      );
     }
 
     return next();
