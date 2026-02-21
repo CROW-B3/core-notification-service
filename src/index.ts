@@ -65,4 +65,24 @@ app.doc('/docs', {
   },
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  async queue(batch: MessageBatch<any>, env: Environment): Promise<void> {
+    for (const message of batch.messages) {
+      try {
+        const { to, template, data } = message.body;
+        await sendEmail(
+          env.RESEND_API_KEY,
+          to,
+          template,
+          data,
+          env.FROM_EMAIL,
+          env.FROM_NAME
+        );
+      } catch (error) {
+        console.error('Failed to process queue message:', error);
+        message.retry();
+      }
+    }
+  },
+};
