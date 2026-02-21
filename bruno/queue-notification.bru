@@ -1,0 +1,32 @@
+meta {
+  name: Queue Notification
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/notifications/queue
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{apiKey}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "type": "email",
+    "recipient": "user@example.com",
+    "subject": "Queued Notification",
+    "template": "generic",
+    "data": {
+      "orgId": "{{orgId}}"
+    },
+    "scheduledAt": null
+  }
+}
