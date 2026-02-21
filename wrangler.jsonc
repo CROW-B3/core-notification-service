@@ -4,11 +4,63 @@
   "account_id": "8f0203259905d8923687286c84921e6c",
   "main": "src/index.ts",
   "compatibility_date": "2025-12-17",
+  "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 1,
+    "head_sampling_rate": 1
   },
+  "vars": {
+    "ENVIRONMENT": "prod",
+    "FROM_EMAIL": "noreply@crowai.dev",
+    "FROM_NAME": "CROW Team",
+    "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+  },
+  "routes": [
+    { "pattern": "internal.notifications.crowai.dev", "custom_domain": true }
+  ],
   "env": {
-    "dev": {},
-  },
+    "dev": {
+      "vars": {
+        "ENVIRONMENT": "dev",
+        "FROM_EMAIL": "noreply@crowai.dev",
+        "FROM_NAME": "CROW Team (Dev)",
+        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+      },
+      "routes": [
+        {
+          "pattern": "dev.internal.notifications.crowai.dev",
+          "custom_domain": true
+        }
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "EMAIL_QUEUE",
+            "queue": "email-queue-dev"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "email-queue-dev",
+            "max_batch_size": 10,
+            "max_batch_timeout": 30,
+            "max_retries": 3,
+            "dead_letter_queue": "email-dlq-dev"
+          },
+          {
+            "queue": "crow-notification-queue-dev",
+            "max_batch_size": 10
+          }
+        ]
+      }
+    },
+    "local": {
+      "vars": {
+        "ENVIRONMENT": "local",
+        "FROM_EMAIL": "noreply@crowai.dev",
+        "FROM_NAME": "CROW Team (Local)",
+        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+      }
+    }
+  }
 }
