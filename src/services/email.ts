@@ -20,8 +20,6 @@ interface VerificationData {
   verificationLink: string;
 }
 
-type TemplateData = OrganizationInviteData | WelcomeData | VerificationData;
-
 const templates = {
   'organization-invite': (data: OrganizationInviteData): EmailTemplate => ({
     subject: `You've been invited to join ${data.organizationName} on CROW`,
@@ -122,7 +120,7 @@ export const sendEmail = async (
   resendApiKey: string,
   to: string,
   template: keyof typeof templates,
-  data: TemplateData,
+  data: Record<string, unknown>,
   fromEmail: string,
   fromName: string
 ): Promise<{ success: boolean; error?: string }> => {
