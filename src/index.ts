@@ -17,7 +17,16 @@ import {
 import { sendEmail, sendResendEmail } from './services/email';
 import { handleErrorResponse } from './utils/error-handler';
 
-const app = new OpenAPIHono<{ Bindings: Environment }>();
+const app = new OpenAPIHono<{ Bindings: Environment }>({
+  defaultHook: (result, c) => {
+    if (!result.success) {
+      return c.json(
+        { error: 'Bad Request', message: 'Invalid request parameters' },
+        400
+      );
+    }
+  },
+});
 
 app.use(poweredBy());
 app.use(logger());
@@ -49,9 +58,6 @@ app.get('/health', c => {
   return c.json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
-    service: 'core-notification-service',
-    version: '1.0.0',
-    environment: c.env.ENVIRONMENT || 'prod',
   });
 });
 
@@ -64,14 +70,38 @@ app.get('/health/ready', c => {
   });
 });
 
-app.use('/api/v1/notifications/*', async (c, next) => {
-  const systemHeader = c.req.header('X-System-Token');
+app.use('/api/v1/*', async (c, next) => {
+  // Fail-closed: if INTERNAL_GATEWAY_KEY is not provisioned, reject all requests
+  if (!c.env.INTERNAL_GATEWAY_KEY) {
+    return c.json({ error: 'Service misconfigured' }, 503);
+  }
+  const key = c.req.header('X-Internal-Key');
+  if (!key || key !== c.env.INTERNAL_GATEWAY_KEY) {
+    return c.json(
+      { error: 'Unauthorized', message: 'Authentication required' },
+      401
+    );
+  }
+  return next();
+});
 
-  if (systemHeader) {
+app.use('/api/v1/notifications/*', async (c, next) => {
+  // Email-sending endpoints are system-only — regular user JWTs cannot trigger emails to arbitrary addresses
+  const path = c.req.path;
+  const isEmailSendEndpoint =
+    path === '/api/v1/notifications/email' ||
+    path.startsWith('/api/v1/notifications/email/') ||
+    path === '/api/v1/notifications/send' ||
+    path === '/api/v1/notifications/queue';
+
+  if (isEmailSendEndpoint) {
     return systemJwtAuth(c.env.BETTER_AUTH_SECRET)(c, next);
   }
 
-  return jwtAuth(c.env.BETTER_AUTH_SECRET)(c, next);
+  // All auth is determined by the Bearer token's `type` claim — never by a
+  // separate X-System-Token header which is attacker-controllable.
+  // systemJwtAuth checks for type === 'system' in the JWT payload.
+  return jwtAuth(c.env.BETTER_AUTH_SECRET, c.env.AUTH_SERVICE_URL)(c, next);
 });
 
 app.openapi(HelloWorldRoute, c => {
@@ -80,9 +110,9 @@ app.openapi(HelloWorldRoute, c => {
 
 app.openapi(GetNotificationsHealthRoute, c => {
   return c.json({
-    status: 'healthy',
+    status: 'healthy' as const,
     timestamp: new Date().toISOString(),
-    service: 'core-notification-service',
+    service: 'notification-service',
     version: '1.0.0',
     environment: c.env.ENVIRONMENT || 'prod',
   });
@@ -158,14 +188,17 @@ app.post('/api/v1/notifications/send', async c => {
   return c.json({ success: true, messageId: result.messageId });
 });
 
-app.doc('/api/docs', {
-  openapi: '3.0.0',
-  info: {
-    version: '1.0.0',
-    title: 'CROW Notification API',
-    description: 'Email notification service for CROW platform',
-  },
-});
+// API docs gated behind internal key — not exposed publicly
+if (false) {
+  app.doc('/api/docs', {
+    openapi: '3.0.0',
+    info: {
+      version: '1.0.0',
+      title: 'CROW Notification API',
+      description: 'Email notification service for CROW platform',
+    },
+  });
+}
 
 app.notFound(c =>
   c.json({ error: 'Not Found', message: 'Route not found' }, 404)
