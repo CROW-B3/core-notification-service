@@ -1,25 +1,54 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import type { SendEmailRoute } from '../routes';
-import { EmailTemplate, sendEmail } from '../services/email';
+import type { Environment } from '../types';
+import {
+  AVAILABLE_TEMPLATES,
+  renderEmailTemplate,
+  sendResendEmail,
+  validateEmailPayload,
+} from '../services/email';
 
-const templateStringToEnum: Record<string, EmailTemplate> = {
-  'organization-invite': EmailTemplate.OrganizationInvite,
-  'welcome': EmailTemplate.Welcome,
-  'password-reset': EmailTemplate.PasswordReset,
-};
+type SendEmailHandler = RouteHandler<
+  typeof SendEmailRoute,
+  { Bindings: Environment }
+>;
 
-export const handleSendEmail: RouteHandler<typeof SendEmailRoute> = async c => {
+export const handleSendEmail: SendEmailHandler = async c => {
   const body = c.req.valid('json');
+  const { to, template, data, subject } = body;
 
-  const result = await sendEmail(c.env, {
-    to: body.to,
-    template: templateStringToEnum[body.template],
-    data: body.data as Record<string, unknown>,
-  });
+  const validationError = validateEmailPayload(
+    to,
+    template,
+    data as Record<string, unknown>
+  );
 
-  if (!result.success) {
-    return c.json({ error: result.error || 'Failed to send email' }, 500);
+  if (validationError) {
+    return c.json({ error: validationError }, 400);
   }
 
-  return c.json({ success: true, messageId: result.messageId });
+  const rendered = renderEmailTemplate(
+    template,
+    data as Record<string, unknown>
+  );
+
+  if (!rendered) {
+    return c.json({ error: `Unknown template: ${template}` }, 400);
+  }
+
+  const result = await sendResendEmail(
+    c.env.RESEND_API_KEY,
+    `${c.env.FROM_NAME} <${c.env.FROM_EMAIL}>`,
+    to,
+    subject ?? rendered.subject,
+    rendered.html
+  );
+
+  if (!result.success) {
+    return c.json({ error: result.error ?? 'Failed to send email' }, 500);
+  }
+
+  return c.json({ success: true, messageId: result.messageId }, 200);
 };
+
+export const fetchAvailableTemplates = () => AVAILABLE_TEMPLATES;
