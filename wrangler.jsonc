@@ -12,8 +12,8 @@
   "vars": {
     "ENVIRONMENT": "prod",
     "FROM_EMAIL": "noreply@crowai.dev",
-    "FROM_NAME": "CROW Team",
-    "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+    "FROM_NAME": "CROW Team"
+    // RESEND_API_KEY must be set via: wrangler secret put RESEND_API_KEY
   },
   "routes": [
     { "pattern": "internal.notifications.crowai.dev", "custom_domain": true }
@@ -24,7 +24,7 @@
         "ENVIRONMENT": "dev",
         "FROM_EMAIL": "noreply@crowai.dev",
         "FROM_NAME": "CROW Team (Dev)",
-        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+        "AUTH_SERVICE_URL": "https://dev.internal.auth-api.crowai.dev"
       },
       "routes": [
         {
@@ -58,8 +58,7 @@
       "vars": {
         "ENVIRONMENT": "local",
         "FROM_EMAIL": "noreply@crowai.dev",
-        "FROM_NAME": "CROW Team (Local)",
-        "RESEND_API_KEY": "re_H9XiwNSi_KuHADgR3LFNR1RjqwGwXBsrq"
+        "FROM_NAME": "CROW Team (Local)"
       }
     }
   }
