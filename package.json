@@ -23,7 +23,7 @@
   "dependencies": {
     "@antfu/eslint-config": "^6.7.3",
     "@d3avarja/try-catch": "^0.0.1",
-    "@hono/swagger-ui": "^0.5.3",
+    "@hono/swagger-ui": "^0.6.1",
     "@hono/zod-openapi": "^1.2.0",
     "@react-email/components": "^1.0.4",
     "@react-email/render": "^2.0.2",
