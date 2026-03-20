@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import type pino from 'pino';
+import type { SimpleLogger } from '../config/logger';
 
 export interface ServiceError {
   statusCode: number;
@@ -58,7 +58,7 @@ const getErrorMessageFromError = (error: unknown): string => {
 };
 
 const logErrorToConsole = (
-  logger: pino.Logger,
+  logger: SimpleLogger,
   error: unknown,
   context?: string
 ): void => {
@@ -92,7 +92,7 @@ const isMalformedJsonError = (error: unknown): boolean => {
 export const handleErrorResponse = (
   c: Context,
   error: unknown,
-  logger: pino.Logger
+  logger: SimpleLogger
 ) => {
   logErrorToConsole(logger, error);
 
