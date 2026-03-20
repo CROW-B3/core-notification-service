@@ -44,7 +44,6 @@ app.use(
 );
 
 app.use('*', async (c, next) => {
-  // Skip env validation for health-check endpoints so they always respond
   const path = c.req.path;
   if (path === '/health' || path === '/health/ready') {
     return next();
@@ -77,7 +76,6 @@ app.get('/health/ready', c => {
 });
 
 app.use('/api/v1/*', async (c, next) => {
-  // Fail-closed: if INTERNAL_GATEWAY_KEY is not provisioned, reject all requests
   if (!c.env.INTERNAL_GATEWAY_KEY) {
     return c.json({ error: 'Service misconfigured' }, 503);
   }
@@ -92,7 +90,6 @@ app.use('/api/v1/*', async (c, next) => {
 });
 
 app.use('/api/v1/notifications/*', async (c, next) => {
-  // Email-sending endpoints are system-only — regular user JWTs cannot trigger emails to arbitrary addresses
   const path = c.req.path;
   const isEmailSendEndpoint =
     path === '/api/v1/notifications/email' ||
@@ -104,9 +101,6 @@ app.use('/api/v1/notifications/*', async (c, next) => {
     return systemJwtAuth(c.env.BETTER_AUTH_SECRET)(c, next);
   }
 
-  // All auth is determined by the Bearer token's `type` claim — never by a
-  // separate X-System-Token header which is attacker-controllable.
-  // systemJwtAuth checks for type === 'system' in the JWT payload.
   return jwtAuth(c.env.BETTER_AUTH_SECRET, c.env.AUTH_SERVICE_URL)(c, next);
 });
 
@@ -202,7 +196,6 @@ app.post('/api/v1/notifications/send', async c => {
   return c.json({ success: true, messageId: result.messageId });
 });
 
-// API docs gated behind internal key — not exposed publicly
 if (false) {
   app.doc('/api/docs', {
     openapi: '3.0.0',
@@ -265,8 +258,6 @@ const handleQueueBatch = async (
   }
 };
 
-// Required endpoint: POST /api/v1/notifications/email
-// Accepts { to, subject, html } and sends via Resend directly
 app.post('/api/v1/notifications/email', async c => {
   const body = (await c.req.json()) as {
     to: string;
@@ -298,8 +289,6 @@ app.post('/api/v1/notifications/email', async c => {
   return c.json({ success: true, messageId: result.messageId }, 200);
 });
 
-// Required endpoint: POST /api/v1/notifications/queue
-// Accepts a notification message and enqueues it for async processing
 app.post('/api/v1/notifications/queue', async c => {
   const body = (await c.req.json()) as {
     to: string;
@@ -326,7 +315,6 @@ app.post('/api/v1/notifications/queue', async c => {
     return c.json({ success: true, queued: true }, 200);
   }
 
-  // Fallback: send immediately if no queue binding
   if (!body.template && (!body.subject || !body.html)) {
     return c.json(
       { error: 'Missing template or subject/html for direct send' },
