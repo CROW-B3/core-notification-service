@@ -1,45 +1,73 @@
 import type { Environment } from '../types';
-import pino from 'pino';
 
-const createProductionTransport = () => ({
-  target: 'pino/file',
-  options: { destination: 1 },
-});
+// Cloudflare Workers do not support pino transports (Node.js streams).
+// We use a lightweight console-based logger that matches the pino Logger interface
+// well enough for our handleErrorResponse usage.
 
-const createDevelopmentTransport = () => ({
-  target: 'pino-pretty',
-  options: {
-    colorize: true,
-    translateTime: 'HH:MM:ss',
-    ignore: 'pid,hostname',
-  },
-});
+type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
-function getLogLevel(env: Environment): pino.Level {
+const LEVEL_RANK: Record<LogLevel, number> = {
+  debug: 0,
+  info: 1,
+  warn: 2,
+  error: 3,
+};
+
+interface LogFn {
+  (obj: Record<string, unknown>, msg?: string): void;
+  (msg: string): void;
+}
+
+export interface SimpleLogger {
+  debug: LogFn;
+  info: LogFn;
+  warn: LogFn;
+  error: LogFn;
+}
+
+function buildLogFn(
+  level: LogLevel,
+  minLevel: LogLevel,
+  environment: string
+): LogFn {
+  return (objOrMsg: Record<string, unknown> | string, msg?: string) => {
+    if (LEVEL_RANK[level] < LEVEL_RANK[minLevel]) return;
+
+    const timestamp = new Date().toISOString();
+    const message = typeof objOrMsg === 'string' ? objOrMsg : (msg ?? '');
+    const extra = typeof objOrMsg === 'object' ? objOrMsg : {};
+
+    const entry = JSON.stringify({
+      level,
+      time: timestamp,
+      environment,
+      msg: message,
+      ...extra,
+    });
+
+    if (level === 'error' || level === 'warn') {
+      console.error(entry);
+    } else {
+      console.warn(entry);
+    }
+  };
+}
+
+function getLogLevel(env: Environment): LogLevel {
   const environment = env.ENVIRONMENT || 'prod';
-
   if (environment === 'local') return 'debug';
   if (environment === 'dev') return 'info';
-
   return 'warn';
 }
 
-function getTransport(env: Environment): pino.TransportSingleOptions {
+export function createLogger(env: Environment): SimpleLogger {
+  const minLevel = getLogLevel(env);
   const environment = env.ENVIRONMENT || 'prod';
-  const isDevelopment = environment === 'local' || environment === 'dev';
 
-  return isDevelopment
-    ? createDevelopmentTransport()
-    : createProductionTransport();
-}
-
-export function createLogger(env: Environment): pino.Logger {
-  return pino({
-    level: getLogLevel(env),
-    transport: getTransport(env),
-    formatters: {
-      level: label => ({ level: label }),
-    },
-    timestamp: pino.stdTimeFunctions.isoTime,
-  });
+  return {
+    debug: buildLogFn('debug', minLevel, environment),
+    info: buildLogFn('info', minLevel, environment),
+    warn: buildLogFn('warn', minLevel, environment),
+    error: buildLogFn('error', minLevel, environment),
+  };
 }

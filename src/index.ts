@@ -44,6 +44,12 @@ app.use(
 );
 
 app.use('*', async (c, next) => {
+  // Skip env validation for health-check endpoints so they always respond
+  const path = c.req.path;
+  if (path === '/health' || path === '/health/ready') {
+    return next();
+  }
+
   try {
     validateEnv(c.env);
   } catch (error) {
@@ -125,6 +131,10 @@ app.openapi(GetTemplatesRoute, c => {
 app.openapi(SendEmailRoute, handleSendEmail);
 
 app.openapi(SendBulkEmailRoute, async c => {
+  if (!c.env.RESEND_API_KEY) {
+    return c.json({ error: 'Email service not configured' }, 503);
+  }
+
   const body = c.req.valid('json');
   const { recipients, template } = body;
 
@@ -170,6 +180,10 @@ app.post('/api/v1/notifications/send', async c => {
 
   if (!body.to || !body.template) {
     return c.json({ error: 'Missing required fields: to, template' }, 400);
+  }
+
+  if (!c.env.RESEND_API_KEY) {
+    return c.json({ error: 'Email service not configured' }, 503);
   }
 
   const result = await sendEmail(
@@ -264,6 +278,10 @@ app.post('/api/v1/notifications/email', async c => {
     return c.json({ error: 'Missing required fields: to, subject, html' }, 400);
   }
 
+  if (!c.env.RESEND_API_KEY) {
+    return c.json({ error: 'Email service not configured' }, 503);
+  }
+
   const from = `${c.env.FROM_NAME} <${c.env.FROM_EMAIL}>`;
   const result = await sendResendEmail(
     c.env.RESEND_API_KEY,
@@ -314,6 +332,10 @@ app.post('/api/v1/notifications/queue', async c => {
       { error: 'Missing template or subject/html for direct send' },
       400
     );
+  }
+
+  if (!c.env.RESEND_API_KEY) {
+    return c.json({ error: 'Email service not configured' }, 503);
   }
 
   let result: { success: boolean; messageId?: string; error?: string };

@@ -36,6 +36,10 @@ export const handleSendEmail: SendEmailHandler = async c => {
     return c.json({ error: `Unknown template: ${template}` }, 400);
   }
 
+  if (!c.env.RESEND_API_KEY) {
+    return c.json({ error: 'Email service not configured' }, 503);
+  }
+
   const result = await sendResendEmail(
     c.env.RESEND_API_KEY,
     `${c.env.FROM_NAME} <${c.env.FROM_EMAIL}>`,

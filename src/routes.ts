@@ -44,6 +44,10 @@ export const SendEmailRoute = createRoute({
       content: { 'application/json': { schema: ErrorSchema } },
       description: 'Server error',
     },
+    503: {
+      content: { 'application/json': { schema: ErrorSchema } },
+      description: 'Email service not configured',
+    },
   },
 });
 
@@ -69,6 +73,10 @@ export const SendBulkEmailRoute = createRoute({
     500: {
       content: { 'application/json': { schema: ErrorSchema } },
       description: 'Server error',
+    },
+    503: {
+      content: { 'application/json': { schema: ErrorSchema } },
+      description: 'Email service not configured',
     },
   },
 });
