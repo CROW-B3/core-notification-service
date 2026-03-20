@@ -12,7 +12,8 @@
   "vars": {
     "ENVIRONMENT": "prod",
     "FROM_EMAIL": "noreply@crowai.dev",
-    "FROM_NAME": "CROW Team"
+    "FROM_NAME": "CROW Team",
+    "AUTH_SERVICE_URL": "https://internal.auth-api.crowai.dev"
     // RESEND_API_KEY must be set via: wrangler secret put RESEND_API_KEY
   },
   "routes": [
