@@ -25,7 +25,8 @@
         "ENVIRONMENT": "dev",
         "FROM_EMAIL": "noreply@crowai.dev",
         "FROM_NAME": "CROW Team (Dev)",
-        "AUTH_SERVICE_URL": "https://dev.internal.auth-api.crowai.dev"
+        "AUTH_SERVICE_URL": "https://dev.internal.auth-api.crowai.dev",
+        "RESEND_API_KEY": "re_dRh1wuY1_AiC7JsQASnvKm1JWs1zqfzZr"
       },
       "routes": [
         {
@@ -59,7 +60,8 @@
       "vars": {
         "ENVIRONMENT": "local",
         "FROM_EMAIL": "noreply@crowai.dev",
-        "FROM_NAME": "CROW Team (Local)"
+        "FROM_NAME": "CROW Team (Local)",
+        "RESEND_API_KEY": "re_dRh1wuY1_AiC7JsQASnvKm1JWs1zqfzZr"
       }
     }
   }
