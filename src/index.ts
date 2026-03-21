@@ -76,17 +76,23 @@ app.get('/health/ready', c => {
 });
 
 app.use('/api/v1/*', async (c, next) => {
-  if (!c.env.INTERNAL_GATEWAY_KEY) {
-    return c.json({ error: 'Service misconfigured' }, 503);
-  }
+  // Allow through if X-Internal-Key matches
   const key = c.req.header('X-Internal-Key');
-  if (!key || key !== c.env.INTERNAL_GATEWAY_KEY) {
-    return c.json(
-      { error: 'Unauthorized', message: 'Authentication required' },
-      401
-    );
+  if (key && c.env.INTERNAL_GATEWAY_KEY && key === c.env.INTERNAL_GATEWAY_KEY) {
+    c.set('isSystem', true);
+    return next();
   }
-  return next();
+
+  // Allow through if Authorization Bearer token is present (JWT auth handled downstream)
+  const authHeader = c.req.header('Authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    return next();
+  }
+
+  return c.json(
+    { error: 'Unauthorized', message: 'Authentication required' },
+    401
+  );
 });
 
 app.use('/api/v1/notifications/*', async (c, next) => {
@@ -98,6 +104,12 @@ app.use('/api/v1/notifications/*', async (c, next) => {
     path === '/api/v1/notifications/queue';
 
   if (isEmailSendEndpoint) {
+    // Internal callers authenticated via X-Internal-Key are trusted
+    const internalKey = c.req.header('X-Internal-Key');
+    if (internalKey && internalKey === c.env.INTERNAL_GATEWAY_KEY) {
+      c.set('isSystem', true);
+      return next();
+    }
     return systemJwtAuth(c.env.BETTER_AUTH_SECRET)(c, next);
   }
 
