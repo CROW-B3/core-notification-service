@@ -1,21 +1,48 @@
 import type { RouteHandler } from '@hono/zod-openapi';
 import type { SendEmailRoute } from '../routes';
-import type { Environment } from '../types';
+import type { Environment, NotificationCategory } from '../types';
 import {
   AVAILABLE_TEMPLATES,
   renderEmailTemplate,
   sendResendEmail,
   validateEmailPayload,
 } from '../services/email';
+import {
+  resolveCategory,
+  shouldSendNotification,
+} from '../services/preferences';
 
 type SendEmailHandler = RouteHandler<
   typeof SendEmailRoute,
   { Bindings: Environment }
 >;
 
+export const checkPreferencesAndSkip = async (
+  env: Environment,
+  recipientUserId: string | undefined,
+  category: NotificationCategory | undefined,
+  template: string | undefined
+): Promise<{ skip: boolean; reason?: string }> => {
+  const resolved = resolveCategory(category, template);
+  if (!resolved || !recipientUserId) return { skip: false };
+  if (!env.USER_SERVICE_URL || !env.INTERNAL_GATEWAY_KEY)
+    return { skip: false };
+
+  const result = await shouldSendNotification(
+    env.USER_SERVICE_URL,
+    env.INTERNAL_GATEWAY_KEY,
+    recipientUserId,
+    resolved
+  );
+
+  return result.allowed
+    ? { skip: false }
+    : { skip: true, reason: result.reason };
+};
+
 export const handleSendEmail: SendEmailHandler = async c => {
   const body = c.req.valid('json');
-  const { to, template, data, subject } = body;
+  const { to, template, data, subject, category, recipientUserId } = body;
 
   const validationError = validateEmailPayload(
     to,
@@ -25,6 +52,20 @@ export const handleSendEmail: SendEmailHandler = async c => {
 
   if (validationError) {
     return c.json({ error: validationError }, 400);
+  }
+
+  const prefCheck = await checkPreferencesAndSkip(
+    c.env,
+    recipientUserId,
+    category,
+    template
+  );
+
+  if (prefCheck.skip) {
+    return c.json(
+      { success: true, skipped: true, reason: prefCheck.reason },
+      200
+    );
   }
 
   const rendered = renderEmailTemplate(

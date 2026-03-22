@@ -6,12 +6,21 @@ export const HelloWorldSchema = z
   })
   .openapi('HelloWorld');
 
+export const NotificationCategorySchema = z.enum([
+  'pattern_alert',
+  'billing',
+  'team_invite',
+  'weekly_digest',
+]);
+
 export const SendEmailRequestSchema = z
   .object({
     to: z.string().email(),
     subject: z.string().optional(),
     template: z.string(),
     data: z.record(z.string(), z.unknown()),
+    category: NotificationCategorySchema.optional(),
+    recipientUserId: z.string().optional(),
   })
   .openapi('SendEmailRequest');
 
@@ -20,6 +29,8 @@ export const SendEmailResponseSchema = z
     success: z.boolean(),
     messageId: z.string().optional(),
     error: z.string().optional(),
+    skipped: z.boolean().optional(),
+    reason: z.string().optional(),
   })
   .openapi('SendEmailResponse');
 
@@ -30,10 +41,12 @@ export const BulkEmailRequestSchema = z
         z.object({
           to: z.string().email(),
           data: z.record(z.string(), z.unknown()),
+          recipientUserId: z.string().optional(),
         })
       )
       .max(100),
     template: z.string(),
+    category: NotificationCategorySchema.optional(),
   })
   .openapi('BulkEmailRequest');
 

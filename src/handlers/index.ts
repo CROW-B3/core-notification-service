@@ -1,1 +1,1 @@
-export { handleSendEmail } from './email';
+export { checkPreferencesAndSkip, handleSendEmail } from './email';

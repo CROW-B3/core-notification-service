@@ -11,6 +11,7 @@ declare module 'hono' {
   interface ContextVariableMap {
     callingService?: string;
     serviceScopes?: string[];
+    isSystem?: boolean;
   }
 }
 

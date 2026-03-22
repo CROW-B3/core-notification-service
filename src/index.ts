@@ -1,11 +1,19 @@
-import type { EmailQueueMessage, Environment } from './types';
+import type {
+  EmailQueueMessage,
+  Environment,
+  NotificationCategory,
+} from './types';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { poweredBy } from 'hono/powered-by';
 import { createLogger } from './config/logger';
 import { validateEnv } from './config/validate-env';
-import { fetchAvailableTemplates, handleSendEmail } from './handlers/email';
+import {
+  checkPreferencesAndSkip,
+  fetchAvailableTemplates,
+  handleSendEmail,
+} from './handlers/email';
 import { jwtAuth, systemJwtAuth } from './middleware/auth';
 import {
   GetNotificationsHealthRoute,
@@ -142,13 +150,26 @@ app.openapi(SendBulkEmailRoute, async c => {
   }
 
   const body = c.req.valid('json');
-  const { recipients, template } = body;
+  const { recipients, template, category } = body;
 
   let sent = 0;
   let failed = 0;
+  let skipped = 0;
   const errors: string[] = [];
 
   for (const recipient of recipients) {
+    const prefCheck = await checkPreferencesAndSkip(
+      c.env,
+      recipient.recipientUserId,
+      category,
+      template
+    );
+
+    if (prefCheck.skip) {
+      skipped++;
+      continue;
+    }
+
     const result = await sendEmail(
       c.env.RESEND_API_KEY,
       recipient.to,
@@ -171,6 +192,7 @@ app.openapi(SendBulkEmailRoute, async c => {
       success: failed === 0,
       sent,
       failed,
+      skipped,
       errors: errors.length > 0 ? errors : undefined,
     },
     200
@@ -182,10 +204,23 @@ app.post('/api/v1/notifications/send', async c => {
     to: string;
     template: string;
     data: Record<string, unknown>;
+    category?: NotificationCategory;
+    recipientUserId?: string;
   };
 
   if (!body.to || !body.template) {
     return c.json({ error: 'Missing required fields: to, template' }, 400);
+  }
+
+  const prefCheck = await checkPreferencesAndSkip(
+    c.env,
+    body.recipientUserId,
+    body.category,
+    body.template
+  );
+
+  if (prefCheck.skip) {
+    return c.json({ success: true, skipped: true, reason: prefCheck.reason });
   }
 
   if (!c.env.RESEND_API_KEY) {
@@ -275,10 +310,26 @@ app.post('/api/v1/notifications/email', async c => {
     to: string;
     subject: string;
     html: string;
+    category?: NotificationCategory;
+    recipientUserId?: string;
   };
 
   if (!body.to || !body.subject || !body.html) {
     return c.json({ error: 'Missing required fields: to, subject, html' }, 400);
+  }
+
+  const prefCheck = await checkPreferencesAndSkip(
+    c.env,
+    body.recipientUserId,
+    body.category,
+    undefined
+  );
+
+  if (prefCheck.skip) {
+    return c.json(
+      { success: true, skipped: true, reason: prefCheck.reason },
+      200
+    );
   }
 
   if (!c.env.RESEND_API_KEY) {
@@ -308,10 +359,26 @@ app.post('/api/v1/notifications/queue', async c => {
     subject?: string;
     html?: string;
     data?: Record<string, unknown>;
+    category?: NotificationCategory;
+    recipientUserId?: string;
   };
 
   if (!body.to) {
     return c.json({ error: 'Missing required field: to' }, 400);
+  }
+
+  const prefCheck = await checkPreferencesAndSkip(
+    c.env,
+    body.recipientUserId,
+    body.category,
+    body.template
+  );
+
+  if (prefCheck.skip) {
+    return c.json(
+      { success: true, skipped: true, reason: prefCheck.reason },
+      200
+    );
   }
 
   if (c.env.EMAIL_QUEUE) {
