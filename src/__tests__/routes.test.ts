@@ -1,7 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-// Notification service exports { fetch, queue }
-import notifService from '../index';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ── Mocks ──────────────────────────────────────────────────────────────
 const createMockQueue = () => ({
@@ -22,7 +19,13 @@ const mockEnv = {
   SERVICE_API_KEY_NOTIFICATION: 'svc-notif-key',
 };
 
-const request = async (path: string, init?: RequestInit): Promise<Response> => {
+// Notification service exports { fetch, queue }
+import notifService from '../index';
+
+const request = async (
+  path: string,
+  init?: RequestInit
+): Promise<Response> => {
   const url = `http://localhost${path}`;
   const req = new Request(url, init);
   return notifService.fetch(req, mockEnv, {} as ExecutionContext);
@@ -34,7 +37,7 @@ describe('core-notification-service', () => {
   });
 
   // ── Root / Hello World ────────────────────────────────────────────
-  describe('gET /', () => {
+  describe('GET /', () => {
     it('returns 200 with hello message', async () => {
       const res = await request('/');
       expect(res.status).toBe(200);
@@ -44,7 +47,7 @@ describe('core-notification-service', () => {
   });
 
   // ── Health Checks ─────────────────────────────────────────────────
-  describe('gET /health', () => {
+  describe('GET /health', () => {
     it('returns 200 with healthy status', async () => {
       const res = await request('/health');
       expect(res.status).toBe(200);
@@ -54,7 +57,7 @@ describe('core-notification-service', () => {
     });
   });
 
-  describe('gET /health/ready', () => {
+  describe('GET /health/ready', () => {
     it('returns 200 with readiness info', async () => {
       const res = await request('/health/ready');
       expect(res.status).toBe(200);
@@ -64,7 +67,7 @@ describe('core-notification-service', () => {
     });
   });
 
-  describe('gET /api/v1/notifications/health', () => {
+  describe('GET /api/v1/notifications/health', () => {
     it('returns 200 with service health info', async () => {
       const res = await request('/api/v1/notifications/health', {
         headers: {
@@ -79,7 +82,7 @@ describe('core-notification-service', () => {
   });
 
   // ── Auth Middleware ────────────────────────────────────────────────
-  describe('auth middleware', () => {
+  describe('Auth middleware', () => {
     it('returns 401 when no auth on /api/v1 routes', async () => {
       const res = await request('/api/v1/notifications/health');
       expect(res.status).toBe(401);
@@ -94,7 +97,7 @@ describe('core-notification-service', () => {
   });
 
   // ── GET /api/v1/notifications/templates ───────────────────────────
-  describe('gET /api/v1/notifications/templates', () => {
+  describe('GET /api/v1/notifications/templates', () => {
     it('returns templates list', async () => {
       const res = await request('/api/v1/notifications/templates', {
         headers: {
@@ -109,7 +112,7 @@ describe('core-notification-service', () => {
   });
 
   // ── POST /api/v1/notifications/email/send ─────────────────────────
-  describe('pOST /api/v1/notifications/email/send', () => {
+  describe('POST /api/v1/notifications/email/send', () => {
     it('returns 401 without auth', async () => {
       const res = await request('/api/v1/notifications/email/send', {
         method: 'POST',
@@ -125,7 +128,7 @@ describe('core-notification-service', () => {
   });
 
   // ── POST /api/v1/notifications/send (internal send) ───────────────
-  describe('pOST /api/v1/notifications/send', () => {
+  describe('POST /api/v1/notifications/send', () => {
     it('returns 400 when missing required fields', async () => {
       const res = await request('/api/v1/notifications/send', {
         method: 'POST',
@@ -140,7 +143,7 @@ describe('core-notification-service', () => {
   });
 
   // ── POST /api/v1/notifications/email (direct email) ───────────────
-  describe('pOST /api/v1/notifications/email', () => {
+  describe('POST /api/v1/notifications/email', () => {
     it('returns 400 when missing required fields', async () => {
       const res = await request('/api/v1/notifications/email', {
         method: 'POST',
@@ -155,7 +158,7 @@ describe('core-notification-service', () => {
   });
 
   // ── POST /api/v1/notifications/queue ──────────────────────────────
-  describe('pOST /api/v1/notifications/queue', () => {
+  describe('POST /api/v1/notifications/queue', () => {
     it('queues a notification when queue is available', async () => {
       const res = await request('/api/v1/notifications/queue', {
         method: 'POST',
@@ -189,7 +192,7 @@ describe('core-notification-service', () => {
   });
 
   // ── Not Found ─────────────────────────────────────────────────────
-  describe('not found handler', () => {
+  describe('Not found handler', () => {
     it('returns 404 for unknown routes', async () => {
       const res = await request('/does-not-exist');
       expect(res.status).toBe(404);
