@@ -1,15 +1,14 @@
 import type { Environment } from '../types';
 
 /**
- * Required environment variables for notification service
+ * Required environment variables for notification service.
+ * Note: RESEND_API_KEY is intentionally excluded — it is validated per-endpoint
+ * so that health/templates endpoints continue to work when the key is not yet set,
+ * and so that the missing-key case returns 503 (not 500) on send endpoints.
  */
-const REQUIRED_ENV_VARS = [
-  'BETTER_AUTH_SECRET',
-  'AUTH_SERVICE_URL',
-  'RESEND_API_KEY',
-] as const;
+const REQUIRED_ENV_VARS = ['BETTER_AUTH_SECRET', 'AUTH_SERVICE_URL'] as const;
 
-type RequiredEnvVar = (typeof REQUIRED_ENV_VARS)[number];
+type _RequiredEnvVar = (typeof REQUIRED_ENV_VARS)[number];
 
 /**
  * Validates that all required environment variables are present
@@ -32,7 +31,9 @@ export function validateEnv(env: Partial<Environment>): void {
   const errors: string[] = [];
 
   if (missing.length > 0) {
-    errors.push(`Missing required environment variables: ${missing.join(', ')}`);
+    errors.push(
+      `Missing required environment variables: ${missing.join(', ')}`
+    );
   }
 
   if (empty.length > 0) {

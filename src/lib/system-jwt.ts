@@ -1,6 +1,9 @@
 import { sign } from 'hono/jwt';
 
-export const generateSystemJWT = async (secret: string, service: string): Promise<string> => {
+export const generateSystemJWT = async (
+  secret: string,
+  service: string
+): Promise<string> => {
   return await sign(
     {
       sub: 'system',
@@ -12,11 +15,14 @@ export const generateSystemJWT = async (secret: string, service: string): Promis
   );
 };
 
-export const createSystemHeaders = async (secret: string, service: string): Promise<Record<string, string>> => {
+export const createSystemHeaders = async (
+  secret: string,
+  service: string
+): Promise<Record<string, string>> => {
   const token = await generateSystemJWT(secret, service);
   return {
     'X-System-Token': 'true',
-    'Authorization': `Bearer ${token}`,
+    Authorization: `Bearer ${token}`,
     'Content-Type': 'application/json',
   };
 };

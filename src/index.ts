@@ -1,11 +1,19 @@
-import type { EmailQueueMessage, Environment } from './types';
+import type {
+  EmailQueueMessage,
+  Environment,
+  NotificationCategory,
+} from './types';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { poweredBy } from 'hono/powered-by';
 import { createLogger } from './config/logger';
 import { validateEnv } from './config/validate-env';
-import { fetchAvailableTemplates, handleSendEmail } from './handlers/email';
+import {
+  checkPreferencesAndSkip,
+  fetchAvailableTemplates,
+  handleSendEmail,
+} from './handlers/email';
 import { jwtAuth, systemJwtAuth } from './middleware/auth';
 import {
   GetNotificationsHealthRoute,
@@ -44,6 +52,11 @@ app.use(
 );
 
 app.use('*', async (c, next) => {
+  const path = c.req.path;
+  if (path === '/health' || path === '/health/ready') {
+    return next();
+  }
+
   try {
     validateEnv(c.env);
   } catch (error) {
@@ -71,22 +84,26 @@ app.get('/health/ready', c => {
 });
 
 app.use('/api/v1/*', async (c, next) => {
-  // Fail-closed: if INTERNAL_GATEWAY_KEY is not provisioned, reject all requests
-  if (!c.env.INTERNAL_GATEWAY_KEY) {
-    return c.json({ error: 'Service misconfigured' }, 503);
-  }
+  // Allow through if X-Internal-Key matches
   const key = c.req.header('X-Internal-Key');
-  if (!key || key !== c.env.INTERNAL_GATEWAY_KEY) {
-    return c.json(
-      { error: 'Unauthorized', message: 'Authentication required' },
-      401
-    );
+  if (key && c.env.INTERNAL_GATEWAY_KEY && key === c.env.INTERNAL_GATEWAY_KEY) {
+    c.set('isSystem', true);
+    return next();
   }
-  return next();
+
+  // Allow through if Authorization Bearer token is present (JWT auth handled downstream)
+  const authHeader = c.req.header('Authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    return next();
+  }
+
+  return c.json(
+    { error: 'Unauthorized', message: 'Authentication required' },
+    401
+  );
 });
 
 app.use('/api/v1/notifications/*', async (c, next) => {
-  // Email-sending endpoints are system-only — regular user JWTs cannot trigger emails to arbitrary addresses
   const path = c.req.path;
   const isEmailSendEndpoint =
     path === '/api/v1/notifications/email' ||
@@ -95,12 +112,15 @@ app.use('/api/v1/notifications/*', async (c, next) => {
     path === '/api/v1/notifications/queue';
 
   if (isEmailSendEndpoint) {
+    // Internal callers authenticated via X-Internal-Key are trusted
+    const internalKey = c.req.header('X-Internal-Key');
+    if (internalKey && internalKey === c.env.INTERNAL_GATEWAY_KEY) {
+      c.set('isSystem', true);
+      return next();
+    }
     return systemJwtAuth(c.env.BETTER_AUTH_SECRET)(c, next);
   }
 
-  // All auth is determined by the Bearer token's `type` claim — never by a
-  // separate X-System-Token header which is attacker-controllable.
-  // systemJwtAuth checks for type === 'system' in the JWT payload.
   return jwtAuth(c.env.BETTER_AUTH_SECRET, c.env.AUTH_SERVICE_URL)(c, next);
 });
 
@@ -125,14 +145,31 @@ app.openapi(GetTemplatesRoute, c => {
 app.openapi(SendEmailRoute, handleSendEmail);
 
 app.openapi(SendBulkEmailRoute, async c => {
+  if (!c.env.RESEND_API_KEY) {
+    return c.json({ error: 'Email service not configured' }, 503);
+  }
+
   const body = c.req.valid('json');
-  const { recipients, template } = body;
+  const { recipients, template, category } = body;
 
   let sent = 0;
   let failed = 0;
+  let skipped = 0;
   const errors: string[] = [];
 
   for (const recipient of recipients) {
+    const prefCheck = await checkPreferencesAndSkip(
+      c.env,
+      recipient.recipientUserId,
+      category,
+      template
+    );
+
+    if (prefCheck.skip) {
+      skipped++;
+      continue;
+    }
+
     const result = await sendEmail(
       c.env.RESEND_API_KEY,
       recipient.to,
@@ -155,6 +192,7 @@ app.openapi(SendBulkEmailRoute, async c => {
       success: failed === 0,
       sent,
       failed,
+      skipped,
       errors: errors.length > 0 ? errors : undefined,
     },
     200
@@ -166,10 +204,27 @@ app.post('/api/v1/notifications/send', async c => {
     to: string;
     template: string;
     data: Record<string, unknown>;
+    category?: NotificationCategory;
+    recipientUserId?: string;
   };
 
   if (!body.to || !body.template) {
     return c.json({ error: 'Missing required fields: to, template' }, 400);
+  }
+
+  const prefCheck = await checkPreferencesAndSkip(
+    c.env,
+    body.recipientUserId,
+    body.category,
+    body.template
+  );
+
+  if (prefCheck.skip) {
+    return c.json({ success: true, skipped: true, reason: prefCheck.reason });
+  }
+
+  if (!c.env.RESEND_API_KEY) {
+    return c.json({ error: 'Email service not configured' }, 503);
   }
 
   const result = await sendEmail(
@@ -188,7 +243,6 @@ app.post('/api/v1/notifications/send', async c => {
   return c.json({ success: true, messageId: result.messageId });
 });
 
-// API docs gated behind internal key — not exposed publicly
 if (false) {
   app.doc('/api/docs', {
     openapi: '3.0.0',
@@ -251,17 +305,35 @@ const handleQueueBatch = async (
   }
 };
 
-// Required endpoint: POST /api/v1/notifications/email
-// Accepts { to, subject, html } and sends via Resend directly
 app.post('/api/v1/notifications/email', async c => {
   const body = (await c.req.json()) as {
     to: string;
     subject: string;
     html: string;
+    category?: NotificationCategory;
+    recipientUserId?: string;
   };
 
   if (!body.to || !body.subject || !body.html) {
     return c.json({ error: 'Missing required fields: to, subject, html' }, 400);
+  }
+
+  const prefCheck = await checkPreferencesAndSkip(
+    c.env,
+    body.recipientUserId,
+    body.category,
+    undefined
+  );
+
+  if (prefCheck.skip) {
+    return c.json(
+      { success: true, skipped: true, reason: prefCheck.reason },
+      200
+    );
+  }
+
+  if (!c.env.RESEND_API_KEY) {
+    return c.json({ error: 'Email service not configured' }, 503);
   }
 
   const from = `${c.env.FROM_NAME} <${c.env.FROM_EMAIL}>`;
@@ -280,8 +352,6 @@ app.post('/api/v1/notifications/email', async c => {
   return c.json({ success: true, messageId: result.messageId }, 200);
 });
 
-// Required endpoint: POST /api/v1/notifications/queue
-// Accepts a notification message and enqueues it for async processing
 app.post('/api/v1/notifications/queue', async c => {
   const body = (await c.req.json()) as {
     to: string;
@@ -289,10 +359,26 @@ app.post('/api/v1/notifications/queue', async c => {
     subject?: string;
     html?: string;
     data?: Record<string, unknown>;
+    category?: NotificationCategory;
+    recipientUserId?: string;
   };
 
   if (!body.to) {
     return c.json({ error: 'Missing required field: to' }, 400);
+  }
+
+  const prefCheck = await checkPreferencesAndSkip(
+    c.env,
+    body.recipientUserId,
+    body.category,
+    body.template
+  );
+
+  if (prefCheck.skip) {
+    return c.json(
+      { success: true, skipped: true, reason: prefCheck.reason },
+      200
+    );
   }
 
   if (c.env.EMAIL_QUEUE) {
@@ -308,12 +394,15 @@ app.post('/api/v1/notifications/queue', async c => {
     return c.json({ success: true, queued: true }, 200);
   }
 
-  // Fallback: send immediately if no queue binding
   if (!body.template && (!body.subject || !body.html)) {
     return c.json(
       { error: 'Missing template or subject/html for direct send' },
       400
     );
+  }
+
+  if (!c.env.RESEND_API_KEY) {
+    return c.json({ error: 'Email service not configured' }, 503);
   }
 
   let result: { success: boolean; messageId?: string; error?: string };
@@ -346,6 +435,14 @@ app.post('/api/v1/notifications/queue', async c => {
   }
 
   return c.json({ success: true, messageId: result.messageId }, 200);
+});
+
+app.doc('/docs', {
+  openapi: '3.0.0',
+  info: {
+    version: '1.0.0',
+    title: 'CROW Notification Service API',
+  },
 });
 
 export default {

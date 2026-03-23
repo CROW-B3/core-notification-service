@@ -11,6 +11,7 @@ declare module 'hono' {
   interface ContextVariableMap {
     callingService?: string;
     serviceScopes?: string[];
+    isSystem?: boolean;
   }
 }
 
@@ -37,13 +38,17 @@ const SERVICE_REGISTRY: Record<string, ServiceCredentials> = {
   },
 };
 
-const loadServiceRegistry = (env: Environment): Record<string, ServiceCredentials> => {
+const loadServiceRegistry = (
+  env: Environment
+): Record<string, ServiceCredentials> => {
   const registry = { ...SERVICE_REGISTRY };
 
   registry['service:auth'].apiKey = env.SERVICE_API_KEY_AUTH || '';
-  registry['service:organization'].apiKey = env.SERVICE_API_KEY_ORGANIZATION || '';
+  registry['service:organization'].apiKey =
+    env.SERVICE_API_KEY_ORGANIZATION || '';
   registry['service:billing'].apiKey = env.SERVICE_API_KEY_BILLING || '';
-  registry['service:notification'].apiKey = env.SERVICE_API_KEY_NOTIFICATION || '';
+  registry['service:notification'].apiKey =
+    env.SERVICE_API_KEY_NOTIFICATION || '';
 
   return registry;
 };
