@@ -24,7 +24,7 @@
     "@antfu/eslint-config": "^6.7.3",
     "@d3avarja/try-catch": "^0.0.1",
     "@hono/swagger-ui": "^0.5.3",
-    "@hono/zod-openapi": "^1.2.0",
+    "@hono/zod-openapi": "^1.3.0",
     "@react-email/components": "^1.0.4",
     "@react-email/render": "^2.0.2",
     "drizzle-orm": "^0.45.1",
