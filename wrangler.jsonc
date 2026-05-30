@@ -4,68 +4,11 @@
   "account_id": "8f0203259905d8923687286c84921e6c",
   "main": "src/index.ts",
   "compatibility_date": "2025-12-17",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1
-  },
-  "vars": {
-    "ENVIRONMENT": "prod",
-    "FROM_EMAIL": "noreply@crowai.dev",
-    "FROM_NAME": "CROW Team",
-    "AUTH_SERVICE_URL": "https://internal.auth-api.crowai.dev",
-    "USER_SERVICE_URL": "https://internal.user-api.crowai.dev"
-    // RESEND_API_KEY must be set via: wrangler secret put RESEND_API_KEY
-  },
-  "routes": [
-    { "pattern": "internal.notifications.crowai.dev", "custom_domain": true }
-  ],
-  "env": {
-    "dev": {
-      "vars": {
-        "ENVIRONMENT": "dev",
-        "FROM_EMAIL": "noreply@crowai.dev",
-        "FROM_NAME": "CROW Team (Dev)",
-        "AUTH_SERVICE_URL": "https://dev.internal.auth-api.crowai.dev",
-        "USER_SERVICE_URL": "https://dev.internal.user-api.crowai.dev",
-        "RESEND_API_KEY": "re_dRh1wuY1_AiC7JsQASnvKm1JWs1zqfzZr"
-      },
-      "routes": [
-        {
-          "pattern": "dev.internal.notifications.crowai.dev",
-          "custom_domain": true
-        }
-      ],
-      "queues": {
-        "producers": [
-          {
-            "binding": "EMAIL_QUEUE",
-            "queue": "email-queue-dev"
-          }
-        ],
-        "consumers": [
-          {
-            "queue": "email-queue-dev",
-            "max_batch_size": 10,
-            "max_batch_timeout": 30,
-            "max_retries": 3,
-            "dead_letter_queue": "email-dlq-dev"
-          },
-          {
-            "queue": "crow-notification-queue-dev",
-            "max_batch_size": 10
-          }
-        ]
-      }
-    },
-    "local": {
-      "vars": {
-        "ENVIRONMENT": "local",
-        "FROM_EMAIL": "noreply@crowai.dev",
-        "FROM_NAME": "CROW Team (Local)",
-        "USER_SERVICE_URL": "http://localhost:8787",
-        "RESEND_API_KEY": "re_dRh1wuY1_AiC7JsQASnvKm1JWs1zqfzZr"
-      }
-    }
   }
 }
